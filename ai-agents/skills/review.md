@@ -1,5 +1,6 @@
 ---
 name: review
+model: opus
 description: |
   構造化コードレビューを実行する（Bug / Risk / Regression / Missing Test の重要度順）
 allowed-tools: [Bash(git diff:*), Bash(git log:*), Bash(git blame:*), Bash(gh pr diff:*), Read, Grep, Glob]
