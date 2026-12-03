@@ -22,8 +22,10 @@ Ghostty で直接開いた zsh では、プロンプト表示時に Git の作�
 
 #### 2. 初期化
 
+macOS の `./install.sh` は Zinit と Zsh プラグインの取得まで実行します。
+
 ```bash
-# zshプラグインの自動インストール（初回起動時）
+# 設定を手動で配置した場合は、新しいZshを起動してプラグインを取得
 exec zsh
 
 # 1Password CLIの認証確認

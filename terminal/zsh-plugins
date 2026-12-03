@@ -2,40 +2,42 @@
 # Zinit
 # ------------------------------
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-source "${ZINIT_HOME}/zinit.zsh"
+if [[ ! -d "$ZINIT_HOME/.git" ]]; then
+  mkdir -p "$(dirname "$ZINIT_HOME")" || return
+  git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME" || return
+fi
+source "$ZINIT_HOME/zinit.zsh" || return
 
 # ------------------------------
 # plugin
 # ------------------------------
 # Additional completion definitions for Zsh.
-zinit light "zsh-users/zsh-completions"
+zinit light "zsh-users/zsh-completions" || return
 
 # Replace zsh's default completion selection menu with fzf
-zinit light "Aloxaf/fzf-tab"
+zinit light "Aloxaf/fzf-tab" || return
 
 # fish shell like syntax highlighting for zsh
-zinit light "zsh-users/zsh-syntax-highlighting"
+zinit light "zsh-users/zsh-syntax-highlighting" || return
 
 # Make sure to use double quotes
-zinit light "zsh-users/zsh-history-substring-search"
+zinit light "zsh-users/zsh-history-substring-search" || return
 
 # peco/percol/fzf wrapper plugin for zsh
-zinit light "mollifier/anyframe"
+zinit light "mollifier/anyframe" || return
 
 # zsh plugin to cd to git repository root directory.
-zinit light "mollifier/cd-gitroot"
+zinit light "mollifier/cd-gitroot" || return
 
 # cd command with an interactive filter
-zinit light changyuheng/zsh-interactive-cd
+zinit light changyuheng/zsh-interactive-cd || return
 
 export ENHANCD_FILTER="fzf --height 40%:fzy:peco"
-zinit ice pick"init.sh"
-zinit light 'b4b4r07/enhancd'
+zinit ice pick"init.sh" || return
+zinit light 'b4b4r07/enhancd' || return
 
 # Interactive git commands using fzf
-zinit light "wfxr/forgit"
+zinit light "wfxr/forgit" || return
 
 # ------------------------------
 # autoload
