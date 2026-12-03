@@ -44,9 +44,17 @@ export PATH=$PATH:/opt/homebrew/bin
 export GOPATH=$(ghq root)
 export PATH=$PATH:$GOPATH/bin
 
-# java7
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-export PATH="$PATH:$JAVA_HOME/bin"
+# Homebrew OpenJDK registered by setup-brew.
+if [[ -z ${JAVA_HOME:-} || ! -x "$JAVA_HOME/bin/java" ]]; then
+  java_home=/Library/Java/JavaVirtualMachines/openjdk.jdk/Contents/Home
+  if [[ -x "$java_home/bin/java" ]]; then
+    export JAVA_HOME="$java_home"
+  fi
+  unset java_home
+fi
+if [[ -n ${JAVA_HOME:-} && -x "$JAVA_HOME/bin/java" ]]; then
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
 
 # imagemagick
 export PATH="$PATH:/opt/homebrew/opt/imagemagick@6/bin"

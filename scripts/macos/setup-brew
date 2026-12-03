@@ -2,19 +2,45 @@
 
 set -o errexit -o nounset -o pipefail
 
+brewfile="$(dirname "$0")/Brewfile"
+if [[ ! -f "$brewfile" ]]; then
+    echo "Brewfile not found: $brewfile" >&2
+    exit 1
+fi
+
+install_casks() {
+    local formulae taps
+    formulae="$(brew bundle list --formula --file="$brewfile")"
+    taps="$(brew bundle list --tap --file="$brewfile")"
+    echo "Installing Homebrew casks..."
+    HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_BUNDLE_BREW_SKIP="$formulae" HOMEBREW_BUNDLE_TAP_SKIP="$taps" \
+        brew bundle install --verbose --file="$brewfile"
+}
+
+case "${1:-}" in
+    --casks-only)
+        install_casks
+        exit 0
+        ;;
+    ""|--formulae-only) ;;
+    *)
+        echo "Unknown setup-brew option: $1" >&2
+        exit 1
+        ;;
+esac
+
 echo "🍺 Setting up Homebrew and packages..."
 
 # ------------------------------
 # Install Homebrew if not present
 # ------------------------------
-if test ! "$(which brew)"; then
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+if ! command -v brew >/dev/null 2>&1; then
     echo "Installing Homebrew..."
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-    echo >> "$HOME/.zshrc"
-    echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zshrc"
-    eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
+brew_environment="$(brew shellenv)"
+eval "$brew_environment"
 
 # ------------------------------
 # Update Homebrew
@@ -26,6 +52,8 @@ brew update
 # Trust third-party taps
 # Homebrew v4.x からサードパーティ tap は明示的な trust が必要
 # ------------------------------
+echo "Trusting Brewfile taps..."
+export HOMEBREW_NO_AUTO_UPDATE=1
 brew trust coderabbitai/tap
 brew trust mongodb/brew
 brew trust xcodesorg/made
@@ -33,26 +61,25 @@ brew trust xcodesorg/made
 # ------------------------------
 # Install packages from Brewfile
 # ------------------------------
-echo "Installing packages from Brewfile..."
-if [[ -f "$(dirname "$0")/Brewfile" ]]; then
-    brew bundle --file="$(dirname "$0")/Brewfile" || echo "⚠ Some packages failed to install. Check output above and install manually."
-else
-    echo "❌ Brewfile not found in $(dirname "$0")"
-    exit 1
-fi
+echo "Installing Homebrew formulae..."
+casks="$(brew bundle list --cask --file="$brewfile")"
+HOMEBREW_BUNDLE_CASK_SKIP="$casks" brew bundle install --verbose --file="$brewfile"
 
 # ------------------------------
 # Java setup (if openjdk was installed)
 # ------------------------------
-if brew list --formula | grep -q "^openjdk$"; then
-    echo "Setting up Java..."
-    sudo ln -sfn "$(brew --prefix)/opt/openjdk/libexec/openjdk.jdk" /Library/Java/JavaVirtualMachines/openjdk.jdk
+java_bundle="$(brew --prefix openjdk)/libexec/openjdk.jdk"
+if [[ ! -x "$java_bundle/Contents/Home/bin/java" ]]; then
+    echo "Homebrew OpenJDK was not found: $java_bundle" >&2
+    exit 1
 fi
+echo "Registering Homebrew OpenJDK..."
+java_bundles_dir=/Library/Java/JavaVirtualMachines
+sudo mkdir -p "$java_bundles_dir"
+sudo ln -sfn "$java_bundle" "$java_bundles_dir/openjdk.jdk"
 
-# ------------------------------
-# Cleanup
-# ------------------------------
-echo "Cleaning up outdated packages..."
-brew cleanup
+if [[ "${1:-}" != --formulae-only ]]; then
+    install_casks
+fi
 
 echo "✅ Homebrew setup completed!"

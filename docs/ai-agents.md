@@ -119,7 +119,7 @@ bash scripts/macos/distribute-skills --source ~/.agents/skills --skill agent-bro
 
 agent-browser 本体は `scripts/macos/Brewfile` から導入します。ホストマシンの agent-browser が Chrome for Testing を起動して操作します。Chrome for Testing は普段使う Chrome とは別のアプリで、起動のたびに一時的なプロファイルを使うため、普段のブラウザのログイン状態・履歴・Cookie には触れません。
 
-ブラウザテストを使いたくなったら、初回に一度だけ Chrome for Testing を `~/.agent-browser/browsers` にダウンロードします。
+macOS の `./install.sh` は Chrome for Testing を `~/.agent-browser/browsers` に導入します。agent-browser を手動で導入した場合は、次のコマンドでブラウザを取得できます。
 
 ```bash
 agent-browser install

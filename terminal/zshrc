@@ -30,7 +30,9 @@ source $ZDOTDIR/keybinds
 # ----------------------------------------
 # development
 # ----------------------------------------
-eval "$(/opt/homebrew/bin/brew shellenv)"
+if (( $+commands[brew] )); then
+  eval "$(brew shellenv)"
+fi
 
 # ユーザー単位で導入したコマンドを優先するため、brew初期化後に~/.local/binをPATHの先頭へ追加する。
 export PATH="$HOME/.local/bin:$PATH"
