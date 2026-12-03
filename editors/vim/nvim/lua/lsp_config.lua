@@ -1,44 +1,11 @@
 -- ----------------------------------------
 -- Mason setup (LSP server management)
 -- ----------------------------------------
-require("mason").setup({
-  ui = {
-    icons = {
-      package_installed = "✓",
-      package_pending = "➜",
-      package_uninstalled = "✗"
-    }
-  }
-})
-
-require("mason-lspconfig").setup({
-  ensure_installed = {
-    "lua_ls",           -- Lua
-    "ts_ls",            -- TypeScript/JavaScript/JSX
-    "gopls",            -- Go
-    "pyright",          -- Python
-    "rust_analyzer",    -- Rust
-    "html",             -- HTML
-    "cssls",            -- CSS
-    "jsonls",           -- JSON
-    "ruby_lsp",         -- Ruby
-    "jdtls",            -- Java
-    "kotlin_language_server", -- Kotlin
-    "lemminx",          -- XML
-    "clangd",           -- C/C++
-    "sqlls",            -- SQL
-    "bashls",           -- Shell script
-    "autotools_ls",     -- Makefile
-  },
-  -- 各サーバーの設定後に有効化し、Mason による設定前の自動起動を避ける。
-  automatic_enable = false,
-})
+require("mason_setup").setup()
 
 -- ----------------------------------------
 -- LSP configuration
 -- ----------------------------------------
-local util = require("lspconfig.util")
-
 -- Common on_attach function
 local on_attach = function(client, bufnr)
   local opts = { noremap=true, silent=true, buffer=bufnr }
@@ -146,8 +113,6 @@ configure("lua_ls", {
 
 -- Special configuration for jdtls (Java)
 configure("jdtls", {
-  cmd = { "jdtls" },
-  root_dir = util.root_pattern(".git", "mvnw", "gradlew", "pom.xml", "build.gradle"),
   settings = {
     java = {
       eclipse = {

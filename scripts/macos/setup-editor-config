@@ -24,26 +24,69 @@ link_dir() {
 
   mkdir -p "$(dirname "$target")"
 
+  if [[ -d "$target" && ! -L "$target" ]]; then
+    echo "Move the existing Neovim configuration directory before linking: $target" >&2
+    return 1
+  fi
+
   ln -sfn "$source" "$target"
 }
 
 echo "==> Installing Neovim configuration"
-link_dir "$DOTFILES_ROOT/editors/vim/nvim" "$HOME/.config/nvim"
+link_dir "$DOTFILES_ROOT/editors/vim/nvim" "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
 echo "--> Neovim configuration installed"
+
+incomplete=0
+
+echo "==> Installing Neovim plugins (dpp, timeout: 15 minutes)"
+if nvim --headless -i NONE --cmd 'let g:dotfiles_install_plugins = 1' \
+  -c 'if !exists(":DppInstall") | echoerr "dpp configuration was not loaded" | cquit | endif' \
+  -c 'lua if not vim.wait(900000, function() return vim.g.dotfiles_plugin_install_done == 1 or vim.v.errmsg ~= "" end) then vim.api.nvim_err_writeln("Timed out waiting for dpp") end' \
+  -c 'if exists("g:dotfiles_plugin_install_error") | echomsg g:dotfiles_plugin_install_error | endif' \
+  -c 'if !get(g:, "dotfiles_plugin_install_done", 0) || exists("g:dotfiles_plugin_install_error") || !empty(v:errmsg) | cquit | endif' \
+  -c 'qa!'; then
+  echo "--> Neovim plugins installed"
+  echo "==> Installing Neovim language servers (Mason)"
+  ruby_prefix="$(brew --prefix ruby)"
+  java_home=/Library/Java/JavaVirtualMachines/openjdk.jdk/Contents/Home
+  if PATH="$ruby_prefix/bin:$java_home/bin:$PATH" JAVA_HOME="$java_home" \
+    nvim --headless -i NONE --cmd 'let g:dotfiles_install_lsp = 1' \
+      -c 'lua local ok, err = pcall(function() require("mason_setup").install() end); if not ok then vim.api.nvim_err_writeln(err); vim.cmd.cquit() end' \
+      -c 'qa!'; then
+    echo "--> Neovim language servers installed"
+  else
+    incomplete=1
+  fi
+else
+  echo "==> Neovim plugin setup failed. Mason setup requires the dpp state." >&2
+  incomplete=1
+fi
 
 echo "==> Installing VS Code settings"
 VSCODE_USER_DIR="$HOME/Library/Application Support/Code/User"
 link_file "$DOTFILES_ROOT/editors/vscode/settings.json" "$VSCODE_USER_DIR/settings.json"
 link_file "$DOTFILES_ROOT/editors/vscode/keybindings.json" "$VSCODE_USER_DIR/keybindings.json"
 
-if command -v code >/dev/null 2>&1 && [[ -f "$DOTFILES_ROOT/editors/vscode/extensions.txt" ]]; then
+code_cli="$(command -v code || true)"
+if [[ -z "$code_cli" && -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; then
+  code_cli="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+fi
+
+if [[ -n "$code_cli" && -f "$DOTFILES_ROOT/editors/vscode/extensions.txt" ]]; then
   while IFS= read -r extension; do
     case "$extension" in
       ""|\#*) continue ;;
-      *) code --install-extension "$extension" --force || echo "VS Code extension install failed: $extension" ;;
+      *)
+        if ! "$code_cli" --install-extension "$extension" --force; then
+          echo "VS Code extension failed: $extension" >&2
+          incomplete=1
+        fi
+        ;;
     esac
   done < "$DOTFILES_ROOT/editors/vscode/extensions.txt"
 else
-  echo "VS Code CLI 'code' was not found. Skipping extension install."
+  echo "VS Code CLI or extension list was not found. VS Code extensions could not be installed." >&2
+  incomplete=1
 fi
-echo "--> VS Code settings installed"
+
+exit "$incomplete"

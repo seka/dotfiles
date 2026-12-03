@@ -12,9 +12,11 @@ brew "asdf"     # Multi-language version manager
 # ruby
 brew "rbenv"
 brew "ruby-build"
+brew "ruby"      # Mason installs ruby-lsp using gem
 
 # js
 brew "nodenv"
+brew "node"      # npm-based LSP servers and npx-based skill setup
 brew "deno"
 
 # go

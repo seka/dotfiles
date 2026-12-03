@@ -37,13 +37,37 @@ function! s:install() abort
   call s:make_state()
 endfunction
 
+function! s:missing_plugins() abort
+  if dpp#min#load_state(g:dotfiles_plugin_base)
+    throw 'dpp の状態を読み込めませんでした'
+  endif
+  filetype plugin indent on
+  let l:missing = dpp#sync_ext_action('installer', 'getNotInstalled')
+  if type(l:missing) != v:t_list
+    throw 'dpp で不足プラグインを確認できませんでした'
+  endif
+  return l:missing
+endfunction
+
 function! s:state_ready() abort
+  if get(s:, 'verify_install', 0)
+    let s:verify_install = 0
+    let l:missing = s:missing_plugins()
+    if !empty(l:missing) && !exists('g:dotfiles_plugin_install_error')
+      let g:dotfiles_plugin_install_error = '取得できなかったプラグイン: ' . join(map(l:missing, {_, plugin -> plugin.name}), ', ')
+    endif
+    let g:dotfiles_plugin_install_done = 1
+    return
+  endif
+
   if get(s:, 'install_pending', 0)
     let s:install_pending = 0
-    call dpp#min#load_state(g:dotfiles_plugin_base)
-    filetype plugin indent on
-    if !empty(dpp#sync_ext_action('installer', 'getNotInstalled'))
+    let l:missing = s:missing_plugins()
+    if !empty(l:missing)
+      echomsg printf('Neovim: 取得を開始 (%d プラグイン)', len(l:missing))
       call dpp#async_ext_action('installer', 'install')
+    elseif get(g:, 'dotfiles_install_plugins', 0)
+      let g:dotfiles_plugin_install_done = 1
     else
       echomsg '必要なプラグインは導入済みです。Neovim を再起動してください。'
     endif
@@ -52,11 +76,25 @@ function! s:state_ready() abort
   endif
 endfunction
 
+function! s:rebuild_after_install() abort
+  if get(g:, 'dotfiles_install_plugins', 0)
+    " updateDone は一部の取得・ビルドに失敗した場合も発火する。
+    let l:failed = dpp#sync_ext_action('installer', 'getFailed')
+    if type(l:failed) != v:t_list
+      let g:dotfiles_plugin_install_error = 'dpp で取得結果を確認できませんでした'
+    elseif !empty(l:failed)
+      let g:dotfiles_plugin_install_error = '取得に失敗したプラグイン: ' . join(map(l:failed, {_, plugin -> plugin.name}), ', ')
+    endif
+    let s:verify_install = 1
+  endif
+  call s:make_state()
+endfunction
+
 augroup DotfilesDpp
   autocmd!
   autocmd User Dpp:makeStatePost call s:state_ready()
   " 取得後の状態を再生成し、次回起動から追加プラグインも読み込む。
-  autocmd User Dpp:ext:installer:updateDone call s:make_state()
+  autocmd User Dpp:ext:installer:updateDone call s:rebuild_after_install()
 augroup END
 
 command! DppCache call s:make_state()
@@ -68,7 +106,7 @@ filetype plugin indent on
 let g:dotfiles_plugins_ready = !dpp#min#load_state(g:dotfiles_plugin_base)
 filetype plugin indent on
 syntax enable
-if !g:dotfiles_plugins_ready
+if !g:dotfiles_plugins_ready || get(g:, 'dotfiles_install_plugins', 0)
   " 初回は denops の準備後に状態生成・取得を行い、通常設定は再起動後に読む。
   autocmd DotfilesDpp User DenopsReady ++once call s:install()
 endif
