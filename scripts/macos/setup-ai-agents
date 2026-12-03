@@ -2,10 +2,16 @@
 
 set -o errexit -o nounset -o pipefail
 
-if ! command -v gh >/dev/null 2>&1; then
-  echo "gh not found. Skipping AI agent skill installation."
-  exit 0
-fi
+incomplete=0
+
+install_component() {
+  local component="$1"
+  shift
+  if ! "$@"; then
+    echo "==> AI agent setup failed: $component" >&2
+    incomplete=1
+  fi
+}
 
 AGENTS=(
   "github-copilot"
@@ -15,43 +21,47 @@ AGENTS=(
 )
 
 echo "Installing GitHub skills..."
-while IFS=$'\t' read -r repository skill; do
-  for agent in "${AGENTS[@]}"; do
-    gh skill install "$repository" "$skill" --agent "$agent" --scope user --force
-  done
-done < "$(dirname "$0")/../resources/agent-skills.tsv"
-echo "GitHub skills installed."
+if command -v gh >/dev/null 2>&1; then
+  while IFS=$'\t' read -r repository skill; do
+    for agent in "${AGENTS[@]}"; do
+      install_component "$agent / $repository / $skill" \
+        gh skill install "$repository" "$skill" --agent "$agent" --scope user --force
+    done
+  done < "$(dirname "$0")/../resources/agent-skills.tsv"
+else
+  echo "gh was not found. GitHub skills could not be installed." >&2
+  incomplete=1
+fi
 
 echo "Installing official agent-browser skill..."
-npx --yes skills add vercel-labs/agent-browser --skill agent-browser --global --agent "${AGENTS[@]}" --yes
-echo "agent-browser skill installed."
+install_component "agent-browser skill" \
+  npx --yes skills add vercel-labs/agent-browser --skill agent-browser --global --agent "${AGENTS[@]}" --yes
 
 echo "Installing Anatomy skill..."
-npx --yes skills add wheresryan22/anatomy --global --agent "${AGENTS[@]}" --yes
-echo "Anatomy skill installed."
+install_component "Anatomy skill" \
+  npx --yes skills add wheresryan22/anatomy --global --agent "${AGENTS[@]}" --yes
 
-bash "$(dirname "$0")/distribute-skills" --source "$HOME/.agents/skills" --target antigravity
+install_component "Antigravity skills" \
+  bash "$(dirname "$0")/distribute-skills" --source "$HOME/.agents/skills" --target antigravity
 
 echo "Installing crit plugins..."
 if command -v crit >/dev/null 2>&1; then
-  (
-    cd ~
-    crit install github-copilot
-  ) || echo "crit github-copilot install skipped or failed."
-
-  (
-    cd ~
-    crit install gemini
-  ) || echo "crit gemini install skipped or failed."
-
-  (
-    cd ~
-    crit install codex-plugin
-  ) || echo "crit codex-plugin install skipped or failed."
+  cd "$HOME"
+  for agent in github-copilot gemini codex-plugin; do
+    install_component "crit / $agent" crit install "$agent"
+  done
+else
+  echo "crit was not found. Its plugins could not be installed." >&2
+  incomplete=1
 fi
 
 if command -v claude >/dev/null 2>&1; then
-  claude plugin marketplace add tomasz-tomczyk/crit || echo "claude crit marketplace already exists or failed."
-  claude plugin install crit@crit || echo "claude crit plugin already installed or failed."
+  # 登録済みの場合も install を試し、プラグインを使えるかで判定する。
+  claude plugin marketplace add tomasz-tomczyk/crit || echo "Check the Claude crit marketplace output above."
+  install_component "Claude / crit" claude plugin install crit@crit
+else
+  echo "claude was not found. Its crit plugin could not be installed." >&2
+  incomplete=1
 fi
-echo "crit plugins installed."
+
+exit "$incomplete"
