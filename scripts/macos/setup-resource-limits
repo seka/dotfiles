@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+
+set -o errexit -o nounset -o pipefail
+
+if [[ "$(uname -s)" != Darwin ]]; then
+  echo "This script is for macOS. Use scripts/windows/setup-resource-limits.ps1 on Windows." >&2
+  exit 1
+fi
+
+usage() {
+  cat <<'USAGE'
+Usage: setup-resource-limits [--only docker|ollama] [--docker-cpus N] [--docker-memory-gib N]
+Configure Docker Desktop and Ollama on macOS. Docker defaults to 4 vCPU and 4 GiB RAM.
+USAGE
+}
+
+only=
+docker_cpus=4
+docker_memory_gib=4
+while (($#)); do
+  option=${1%%=*}
+  case "$option" in
+    -h|--help) usage; exit 0 ;;
+    --only|--docker-cpus|--docker-memory-gib)
+      if [[ "$1" == *=* ]]; then
+        value=${1#*=}
+      else
+        if (($# < 2)); then
+          echo "Missing value for $option." >&2
+          exit 2
+        fi
+        shift
+        value=$1
+      fi
+      ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+
+  if [[ "$option" == --only ]]; then
+    if [[ "$value" != docker && "$value" != ollama ]]; then
+      echo "--only expects docker or ollama." >&2
+      exit 2
+    fi
+    only=$value
+  elif [[ ! "$value" =~ ^[1-9][0-9]*$ ]]; then
+    echo "$option expects a positive integer." >&2
+    exit 2
+  elif [[ "$option" == --docker-cpus ]]; then
+    docker_cpus=$value
+  else
+    docker_memory_gib=$value
+  fi
+done
+
+configure_docker() (
+  local cpus=$1 memory_gib=$2
+  local settings_path="$HOME/Library/Group Containers/group.com.docker/settings-store.json"
+  local original updated processes permissions backup
+
+  if ! command -v jq >/dev/null; then
+    echo "Docker Desktop settings require jq. Install it with brew install jq." >&2
+    return 1
+  fi
+  if [[ -L "$settings_path" || ! -f "$settings_path" ]]; then
+    echo "Docker Desktop settings not found at the expected path. Launch Docker Desktop once to initialize them." >&2
+    return 1
+  fi
+
+  original=$(<"$settings_path")
+  updated=$(jq -ers --argjson cpus "$cpus" --argjson gib "$memory_gib" '
+    def setting_key($name):
+      [keys_unsorted[] | select(ascii_downcase == ($name | ascii_downcase))]
+      | if length > 1 then error("Multiple spellings of " + $name) else .[0] // $name end;
+    if length == 1 and (.[0] | type) == "object" then .[0]
+    else error("Docker Desktop settings must contain one JSON object.") end
+    | setting_key("Cpus") as $cpu_key
+    | setting_key("MemoryMiB") as $memory_key
+    | ($gib * 1024) as $memory_mib
+    | if .[$cpu_key] == $cpus and .[$memory_key] == $memory_mib then ""
+      else .[$cpu_key] = $cpus | .[$memory_key] = $memory_mib end
+  ' <<<"$original")
+  if [[ -z "$updated" ]]; then
+    echo "Docker Desktop already has $cpus vCPU and $memory_gib GiB configured."
+    return
+  fi
+
+  processes=$(/bin/ps -A -o comm=)
+  if grep -Eq '(^|[[:space:]/])com\.docker\.backend[[:space:]]*$' <<<"$processes"; then
+    echo "Quit Docker Desktop before updating its resource settings." >&2
+    return 1
+  fi
+
+  permissions=$(stat -f '%Lp' "$settings_path")
+  temporary=$(mktemp "$settings_path.tmp.XXXXXXXX")
+  trap 'rm -f -- "$temporary"' EXIT
+  printf '%s\n' "$updated" >"$temporary"
+  chmod "$permissions" "$temporary"
+
+  backup=$(mktemp "$settings_path.before-resource-limits-XXXXXXXX")
+  cat "$settings_path" >"$backup"
+  echo "Docker Desktop backup: $backup"
+  if [[ $(<"$backup") != "$original" ]] || ! cmp -s "$backup" "$settings_path"; then
+    echo "Docker Desktop settings changed during the update. Try again after quitting Docker Desktop." >&2
+    return 1
+  fi
+  mv -f "$temporary" "$settings_path"
+  echo "Docker Desktop: $cpus vCPU, $memory_gib GiB RAM. Applies at next launch."
+)
+
+if [[ "$only" != ollama ]]; then
+  configure_docker "$docker_cpus" "$docker_memory_gib"
+fi
+if [[ "$only" != docker ]]; then
+  /bin/launchctl setenv \
+    OLLAMA_MAX_LOADED_MODELS 1 \
+    OLLAMA_NUM_PARALLEL 1 \
+    OLLAMA_CONTEXT_LENGTH 4096 \
+    OLLAMA_KEEP_ALIVE 1m
+  echo "Ollama: 1 loaded model, 1 parallel request, 4096 default context tokens, 1m default keep-alive."
+  echo "Restart Ollama to apply the settings. Run this again after signing in to macOS."
+fi

@@ -138,3 +138,4 @@ wingetログ:
 - [CLIツール](docs/tools-cli.md)
 - [GUIアプリ](docs/tools-gui.md)
 - [AIエージェント設定](docs/ai-agents.md)
+- [Docker DesktopとOllamaのリソース設定](scripts/README.md#docker-desktopとollamaのリソース設定)
