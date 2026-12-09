@@ -90,6 +90,7 @@ echo "==> Installing Codex settings"
 mkdir -p "$HOME/.codex"
 link_file "$DOTFILES_ROOT/ai-agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
 render_template "$DOTFILES_ROOT/ai-agents/codex/config.toml.template" "$HOME/.codex/config.toml"
+link_file "$DOTFILES_ROOT/ai-agents/codex/dotfiles-github-read.rules" "$HOME/.codex/rules/dotfiles-github-read.rules"
 
 echo "--> Codex settings installed"
 

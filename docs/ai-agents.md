@@ -28,7 +28,7 @@ Claude Code、Codex CLI、Antigravity CLIはwingetから導入します。Antigr
 
 | 種別 | 対象 |
 | --- | --- |
-| 許可 | `agy -p` |
+| 許可 | `agy -p`、`gh pr view`、`gh pr diff`、`gh pr checks` |
 | 拒否 | `curl`, `wget`, `sudo`, `.env.*` の読み取り |
 
 共通エージェントガイドは `ai-agents/AGENTS.md` を参照。
@@ -93,6 +93,7 @@ Geminiアプリでは、書き出された各 `名前/SKILL.md` または各ス�
 | --- | --- |
 | `commit` | Conventional Commits 形式でコミット |
 | `explain` | コード・ファイル・関数を日本語で解説 |
+| `local-browser-test` | agent-browser で指定のローカルブラウザテストを実行 |
 | `pr` | Pull Request の自動ドラフト作成 |
 | `review` | 構造化コードレビュー |
 | `security` | OWASP Top 10 観点のセキュリティ監査 |
@@ -111,9 +112,9 @@ npx skills add vercel-labs/agent-browser --skill agent-browser --global --agent 
 bash scripts/macos/distribute-skills --source ~/.agents/skills --skill agent-browser --target antigravity
 ```
 
-公式スキルは`agent-browser skills get core`でCLIのバージョンに対応した操作ガイドを読み込みます。探索的QAには`agent-browser skills get dogfood`で専用の手順を参照できます。ブラウザ操作の範囲と認証情報の扱いは[共通ガイド](../ai-agents/AGENTS.md#ブラウザでのローカルサービス確認)に従います。
+ローカルサービスのブラウザテストには、dotfiles の [`local-browser-test` スキル](../ai-agents/skills/local-browser-test/SKILL.md)を使います。CLI のバージョンに合った公式の操作ガイドを読み込み、ブラウザの操作範囲と認証情報の扱いを定めています。
 
-利用例: 「agent-browserスキルで、http://localhost:3000 のフォームの必須入力と送信後の画面遷移を確認して」。通常のUI変更だけでは実行を必須にしません。
+利用例は「`local-browser-test` スキルで、http://localhost:3000 のフォームの必須入力と送信後の画面遷移を確認して」です。
 
 #### ブラウザの導入
 
@@ -219,6 +220,8 @@ Claude Codeでは `/anatomy` を使います。`interactive` を付けると操�
 | `sandbox_mode` | `workspace-write` | ワークスペース内の書き込みのみ許可 |
 | `personality` | `pragmatic` | 実用的なスタイル |
 | `multi_agent` | `true` | マルチエージェント有効 |
+
+セットアップで `~/.codex/rules/dotfiles-github-read.rules` を配置します。`gh pr view`、`gh pr diff`、`gh pr checks` をサンドボックス外で承認なしに実行できるようにします。個別の承認ルールは `~/.codex/rules/default.rules` に保存されます。
 
 ---
 

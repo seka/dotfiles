@@ -43,6 +43,7 @@ $Config = [regex]::Replace($Template, '\{\{([A-Z_]+)\}\}', {
     $Paths[$Match.Groups[1].Value]
 })
 [IO.File]::WriteAllText($CodexConfig, $Config, [Text.UTF8Encoding]::new($false))
+Copy-ConfigFile (Join-Path $AgentConfig "codex\dotfiles-github-read.rules") (Join-Path $HOME ".codex\rules\dotfiles-github-read.rules")
 
 Copy-ConfigFile (Join-Path $AgentConfig "agent-browser\config.json") (Join-Path $HOME ".agent-browser\config.json")
 & (Join-Path $PSScriptRoot "distribute-skills.ps1")
