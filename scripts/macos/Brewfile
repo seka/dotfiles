@@ -161,7 +161,7 @@ cask "figma"
 # System utilities
 # cask "google-japanese-ime" # only Rosetta
 cask "docker-desktop"
-cask "jordanbaird-ice"          # Menu bar manager
+cask "thaw"                     # Menu bar manager (macOS Tahoe)
 
 # Fonts
 cask "font-source-han-code-jp"
