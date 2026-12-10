@@ -38,10 +38,20 @@ fi
 export PATH="$HOME/.local/bin:$PATH"
 
 eval "$(starship init zsh)"
-eval "$(nodenv init - zsh)"
+if (( $+commands[nodenv] )); then
+  eval "$(nodenv init - zsh)"
+fi
 eval "$(rbenv init -)"
 
 eval "$(direnv hook zsh)"
+
+# ----------------------------------------
+# local
+# ----------------------------------------
+# PC 固有の設定は git 管理外の .zshrc.local に書く。dotfiles の設定より優先させるため、各設定の後に読み込む。
+if [[ -r "$ZDOTDIR/.zshrc.local" ]]; then
+  source "$ZDOTDIR/.zshrc.local"
+fi
 
 # ----------------------------------------
 # 未整理
