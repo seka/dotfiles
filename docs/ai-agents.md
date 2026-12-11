@@ -29,7 +29,8 @@ Claude Code、Codex CLI、Antigravity CLIはwingetから導入します。Antigr
 | 種別 | 対象 |
 | --- | --- |
 | 許可 | `agy -p` |
-| 拒否 | `curl`, `wget`, `sudo`, `.env.*` の読み取り |
+| 拒否 | `curl`, `wget`, `sudo`, `rm`, `.env.*` の読み取り |
+| 確認 | `git reset`, `git clean` |
 
 共通エージェントガイドは `ai-agents/AGENTS.md` を参照。
 

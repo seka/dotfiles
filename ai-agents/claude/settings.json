@@ -9,7 +9,12 @@
       "Bash(curl:*)",
       "Bash(wget:*)",
       "Bash(sudo:*)",
+      "Bash(rm:*)",
       "Read(.env.*)"
+    ],
+    "ask": [
+      "Bash(git reset:*)",
+      "Bash(git clean:*)"
     ],
     "defaultMode": "auto"
   },
