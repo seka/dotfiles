@@ -73,3 +73,8 @@
     include = .env
     include = .claude
     include = .codex
+
+# PC 固有の設定は git 管理外の config.local に書く。
+# 後から読み込んだ値を優先する。
+[include]
+    path = ~/.config/git/config.local
