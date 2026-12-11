@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+
+set -o errexit -o pipefail
+
+DOTFILES_ROOT="${DOTFILES_ROOT:-$(cd "$(dirname "$0")/../.." && pwd -P)}"
+source_dir="$DOTFILES_ROOT/ai-agents/agents"
+targets=()
+selected=()
+copy=false
+dry_run=false
+
+fail() { echo "Error: $*" >&2; exit 1; }
+contains() { local expected="$1"; shift; local value; for value in "$@"; do [[ "$value" != "$expected" ]] || return 0; done; return 1; }
+
+usage() {
+  cat <<'EOF'
+Usage: bash scripts/macos/distribute-agents [options]
+  --target NAME   claude / codex / gemini / antigravity / copilot（複数指定可、省略時すべて）
+  --agent NAME    配布するエージェント名（複数指定可）
+  --copy          シンボリックリンクの代わりにコピー
+  --dry-run       変更せず配布予定を表示
+  --help          このヘルプを表示
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --target|--agent)
+      [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || fail "$1 には値が必要です"
+      if [[ "$1" == --target ]]; then
+        case "$2" in claude|codex|gemini|antigravity|copilot) ;; *) fail "不明な配布先: $2" ;; esac
+        contains "$2" "${targets[@]}" || targets+=("$2")
+      else
+        contains "$2" "${selected[@]}" || selected+=("$2")
+      fi
+      shift 2
+      ;;
+    --copy) copy=true; shift ;;
+    --dry-run) dry_run=true; shift ;;
+    --help|-h) usage; exit 0 ;;
+    *) fail "不明なオプション: $1" ;;
+  esac
+done
+
+[[ ${#targets[@]} -gt 0 ]] || targets=(claude codex gemini antigravity copilot)
+shopt -s nullglob
+templates=("$source_dir"/*.md)
+[[ ${#templates[@]} -gt 0 ]] || fail "エージェント定義がありません: $source_dir"
+
+names=()
+descriptions=()
+bodies=()
+for template in "${templates[@]}"; do
+  base=$(basename "$template" .md)
+  name=$(awk 'NR == 1 && $0 != "---" { exit 1 } /^name:[[:space:]]*/ { sub(/^name:[[:space:]]*/, ""); print; exit }' "$template") || fail "frontmatterにnameがありません: $template"
+  description=$(awk '/^description:[[:space:]]*/ { sub(/^description:[[:space:]]*/, ""); print; exit }' "$template")
+  [[ "$name" == "$base" && "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail "nameとファイル名が一致しないか、形式が不正です: $template"
+  [[ -n "$description" ]] || fail "frontmatterにdescriptionがありません: $template"
+  body=$(awk 'NR == 1 { next } /^---$/ { if (!frontmatter_closed) { frontmatter_closed = 1; next } } frontmatter_closed { print }' "$template")
+  [[ -n "$body" ]] || fail "本文がありません: $template"
+  contains "$name" "${names[@]}" && fail "エージェント名が重複しています: $name"
+  names+=("$name")
+  descriptions+=("$description")
+  bodies+=("$body")
+done
+for name in "${selected[@]}"; do contains "$name" "${names[@]}" || fail "エージェントが見つかりません: $name"; done
+
+dest_for() {
+  case "$1" in
+    claude) printf '%s/.claude/agents\n' "$HOME" ;;
+    codex) printf '%s/.codex/agents\n' "$HOME" ;;
+    gemini) printf '%s/.gemini/agents\n' "$HOME" ;;
+    antigravity) printf '%s/.gemini/config/agents\n' "$HOME" ;;
+    copilot) printf '%s/.copilot/agents\n' "$HOME" ;;
+  esac
+}
+extension_for() {
+  case "$1" in codex) printf '.toml\n' ;; copilot) printf '.agent.md\n' ;; *) printf '.md\n' ;; esac
+}
+validate_destination() {
+  local destination="$1" parent="$1"
+  [[ "$destination" == "$HOME/"* ]] || fail "配布先がHOME配下ではありません: $destination"
+  while [[ "$parent" != "$HOME" ]]; do
+    [[ ! -L "$parent" ]] || fail "配布先の親ディレクトリがシンボリックリンクです: $parent"
+    [[ ! -e "$parent" || -d "$parent" ]] || fail "配布先の親がディレクトリではありません: $parent"
+    parent=$(dirname "$parent")
+  done
+}
+toml_escape() {
+  printf '%s' "$1" | awk '
+    {
+      if (NR > 1) escaped = escaped "\\n"
+      for (i = 1; i <= length($0); i++) {
+        char = substr($0, i, 1)
+        if (char == "\\") escaped = escaped "\\\\"
+        else if (char == "\"") escaped = escaped "\\\""
+        else if (char == "\r") escaped = escaped "\\r"
+        else if (char == "\t") escaped = escaped "\\t"
+        else if (char == "\b") escaped = escaped "\\b"
+        else if (char == "\f") escaped = escaped "\\f"
+        else escaped = escaped char
+      }
+    }
+    END { printf "%s", escaped }
+  '
+}
+render_agent() {
+  local target="$1" name="$2" description="$3" body="$4"
+  case "$target" in
+    codex)
+      local escaped_name escaped_description escaped_body
+      escaped_name=$(toml_escape "$name")
+      escaped_description=$(toml_escape "$description")
+      escaped_body=$(toml_escape "$body")
+      printf 'name = "%s"\ndescription = "%s"\ndeveloper_instructions = "%s\\n"\n' \
+        "$escaped_name" "$escaped_description" "$escaped_body"
+      ;;
+    claude)
+      printf '%s\n' '---' "name: $name" "description: $description"
+      if [[ "$name" == reviewer ]]; then printf '%s\n' 'tools: Read, Grep, Glob'; fi
+      printf '%s\n' '---' "$body"
+      ;;
+    gemini)
+      printf '%s\n' '---' "name: $name" "description: $description" 'kind: local'
+      if [[ "$name" == reviewer ]]; then printf '%s\n' 'tools:' '  - read_file' '  - grep_search'; fi
+      printf '%s\n' '---' "$body"
+      ;;
+    antigravity)
+      printf '%s\n' '---' "name: $name" "description: $description" 'subagent: true' 'mainAgent: false'
+      if [[ "$name" == reviewer ]]; then printf '%s\n' 'tools:' '  - read_file'; fi
+      printf '%s\n' '---' "$body"
+      ;;
+    copilot)
+      printf '%s\n' '---' "name: $name" "description: $description"
+      if [[ "$name" == reviewer ]]; then printf '%s\n' 'tools: ["read", "search"]'; fi
+      printf '%s\n' '---' "$body"
+      ;;
+  esac
+}
+
+planned_sources=()
+planned_targets=()
+planned_actions=()
+planned_generated=()
+planned_outputs=()
+for target in "${targets[@]}"; do
+  destination=$(dest_for "$target")
+  validate_destination "$destination"
+  extension=$(extension_for "$target")
+  for ((i = 0; i < ${#names[@]}; i++)); do
+    name="${names[i]}"
+    [[ ${#selected[@]} -eq 0 ]] || { contains "$name" "${selected[@]}" || continue; }
+    generated="$DOTFILES_ROOT/ai-agents/.generated/agents/$target/$name$extension"
+    destination_file="$destination/$name$extension"
+    output=$(render_agent "$target" "$name" "${descriptions[i]}" "${bodies[i]}")
+    existing=""
+    if [[ -e "$destination_file" || -L "$destination_file" ]]; then
+      if [[ -L "$destination_file" ]]; then existing=$(readlink "$destination_file"); fi
+      if [[ "$existing" == "$generated" ]]; then :
+      elif [[ "$target" == codex && "$existing" == "$DOTFILES_ROOT/ai-agents/codex/agents/$name.toml" ]]; then :
+      elif [[ -f "$destination_file" ]] && cmp -s <(printf '%s\n' "$output") "$destination_file"; then continue
+      else fail "既存のエージェント定義と競合しています（上書きしません）: $destination_file"; fi
+    fi
+    if "$dry_run"; then
+      planned_sources+=("$source_dir/$name.md")
+    else
+      planned_sources+=("$generated")
+    fi
+    planned_generated+=("$generated")
+    planned_outputs+=("$output")
+    planned_targets+=("$destination_file")
+    if [[ -n "$existing" ]]; then planned_actions+=("REPLACE_LINK")
+    elif "$copy"; then planned_actions+=("COPY")
+    else planned_actions+=("LINK"); fi
+  done
+done
+
+if ! "$dry_run"; then
+  for ((i = 0; i < ${#planned_generated[@]}; i++)); do
+    generated="${planned_generated[i]}"
+    mkdir -p "$(dirname "$generated")"
+    temp="$generated.tmp.$$"
+    printf '%s\n' "${planned_outputs[i]}" > "$temp"
+    mv -f "$temp" "$generated"
+  done
+fi
+
+for ((i = 0; i < ${#planned_targets[@]}; i++)); do
+  source="${planned_sources[i]}"
+  target="${planned_targets[i]}"
+  action="${planned_actions[i]}"
+  if "$dry_run"; then action=PLAN; fi
+  printf '%s %s -> %s\n' "$action" "$source" "$target"
+  if ! "$dry_run"; then
+    mkdir -p "$(dirname "$target")"
+    if "$copy"; then
+      temp="$target.tmp.$$"
+      cp "$source" "$temp"
+      mv -f "$temp" "$target"
+    else ln -sfn "$source" "$target"; fi
+  fi
+done
+if "$dry_run"; then echo "${#planned_targets[@]} エージェント定義を配布予定"
+else echo "${#planned_targets[@]} エージェント定義を配布しました"; fi

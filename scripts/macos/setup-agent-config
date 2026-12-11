@@ -87,10 +87,12 @@ else
 fi
 
 echo "==> Installing Codex settings"
+link_file "$DOTFILES_ROOT/ai-agents/checklists/development.md" "$HOME/.agents/checklists/development.md"
 mkdir -p "$HOME/.codex"
 link_file "$DOTFILES_ROOT/ai-agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
 render_template "$DOTFILES_ROOT/ai-agents/codex/config.toml.template" "$HOME/.codex/config.toml"
 link_file "$DOTFILES_ROOT/ai-agents/codex/dotfiles-github-read.rules" "$HOME/.codex/rules/dotfiles-github-read.rules"
+bash "$DOTFILES_ROOT/scripts/macos/distribute-agents"
 
 echo "--> Codex settings installed"
 

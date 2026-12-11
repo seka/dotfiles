@@ -14,6 +14,7 @@ editors/vim/plugins/*
 
 # CodexのPC固有設定はローカルに残し、共有用テンプレートだけを追跡する
 /ai-agents/codex/config.toml
+/ai-agents/.generated/
 
 # Setup logs
 .logs/

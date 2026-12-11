@@ -8,6 +8,8 @@ function Copy-ConfigFile($Source, $Target) {
     Copy-Item -LiteralPath $Source -Destination $Target -Force
 }
 
+Copy-ConfigFile (Join-Path $AgentConfig "checklists\development.md") (Join-Path $HOME ".agents\checklists\development.md")
+
 Copy-ConfigFile $AgentInstructions (Join-Path $HOME ".claude\CLAUDE.md")
 Copy-ConfigFile (Join-Path $AgentConfig "claude\settings.json") (Join-Path $HOME ".claude\settings.json")
 Get-ChildItem -LiteralPath (Join-Path $AgentConfig "skills") -Filter "*.md" -File | ForEach-Object {
@@ -44,6 +46,7 @@ $Config = [regex]::Replace($Template, '\{\{([A-Z_]+)\}\}', {
 })
 [IO.File]::WriteAllText($CodexConfig, $Config, [Text.UTF8Encoding]::new($false))
 Copy-ConfigFile (Join-Path $AgentConfig "codex\dotfiles-github-read.rules") (Join-Path $HOME ".codex\rules\dotfiles-github-read.rules")
+& (Join-Path $PSScriptRoot "distribute-agents.ps1")
 
 Copy-ConfigFile (Join-Path $AgentConfig "agent-browser\config.json") (Join-Path $HOME ".agent-browser\config.json")
 & (Join-Path $PSScriptRoot "distribute-skills.ps1")

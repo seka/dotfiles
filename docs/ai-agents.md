@@ -14,6 +14,41 @@ Claude Code、Codex CLI、Antigravity CLIはwingetから導入します。Antigr
 
 設定ファイルはOS間で共有します。Codexの`config.toml`のみテンプレートをレンダリングし、OS固有の値を切り替えます。
 
+## カスタムエージェント
+
+共通のエージェント定義は `ai-agents/agents/<name>.md` に置きます。共通 frontmatter と指示本文を原本にし、配布スクリプトが各ツールの形式とユーザースコープの配置先へ変換します。現在は `implementer` と `reviewer` を用意しています。
+
+| ツール | 配置先 | 形式 |
+| --- | --- | --- |
+| Claude Code | `~/.claude/agents/` | Markdown + YAML frontmatter |
+| Codex | `~/.codex/agents/` | TOML |
+| Gemini CLI | `~/.gemini/agents/` | Markdown + YAML frontmatter |
+| Antigravity CLI | `~/.gemini/config/agents/` | Markdown + YAML frontmatter |
+| GitHub Copilot CLI | `~/.copilot/agents/` | `.agent.md` + YAML frontmatter |
+
+macOS では `scripts/macos/distribute-agents`、Windows では `scripts/windows/distribute-agents.ps1` を使います。通常のセットアップからも呼び出されます。macOS は生成した形式別ファイルへのシンボリックリンクを配置し、Windows はコピーします。
+
+```bash
+# 全ツールへ配布
+bash scripts/macos/distribute-agents
+
+# 変更せず配布予定を確認
+bash scripts/macos/distribute-agents --dry-run
+
+# 指定したエージェント・ツールだけ配布
+bash scripts/macos/distribute-agents --agent reviewer --target claude --target codex
+```
+
+Windows では `-Agent` と `-Target` に配列を渡せます。`-DryRun` は配布予定を表示します。既存の配布先に異なる内容の定義がある場合は上書きせず停止します。更新時は該当ファイルを退避してから再配布してください。
+
+レビュー担当は Claude Code、Gemini CLI、Antigravity CLI、Copilot では読み取り用ツールに制限しています。Codex のカスタムエージェントは親セッションの権限を引き継ぐ仕様のため、Codex では「変更しない」という指示で運用します。
+
+### 共通チェックリストとタスクの進め方
+
+人が保守する共通基準は `ai-agents/checklists/development.md` に置き、セットアップで `~/.agents/checklists/development.md` へ配置します。各タスクのチェックリストやレビュー指摘をこのファイルへ直接追記せず、共通基準の変更は人が確認して反映します。
+
+中規模以上の変更では、implementer が実装前に共通基準からタスク固有の完了・テスト項目を提案します。reviewer が元の依頼と共通基準を使って抜けを指摘し、指揮者が確定した項目を implementer に渡してから実装します。実装後は reviewer が同じ項目を使って差分を確認します。小さく単純な変更では事前のチェックリスト確認を省略できます。
+
 ## Claude Code
 
 設定ファイル: `ai-agents/claude/settings.json`
@@ -220,6 +255,8 @@ Claude Codeでは `/anatomy` を使います。`interactive` を付けると操�
 | `sandbox_mode` | `workspace-write` | ワークスペース内の書き込みのみ許可 |
 | `personality` | `pragmatic` | 実用的なスタイル |
 | `multi_agent` | `true` | マルチエージェント有効 |
+
+Codex のカスタムエージェント定義は共通原本 `ai-agents/agents/` から配布されます。カスタムエージェントの利用には新しいセッションが必要な場合があります。
 
 セットアップで `~/.codex/rules/dotfiles-github-read.rules` を配置します。`gh pr view`、`gh pr diff`、`gh pr checks` をサンドボックス外で承認なしに実行できるようにします。個別の承認ルールは `~/.codex/rules/default.rules` に保存されます。
 
