@@ -109,9 +109,6 @@ brew "mcp-toolbox"
 brew "aqua"                 # CLI Version Manager
 brew "crit"                 # ブラウザベースのコードレビューツール (AI エージェント向け)
 
-# Docker
-brew "docker"
-
 # AWS
 brew "awscli"
 
