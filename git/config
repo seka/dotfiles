@@ -42,9 +42,13 @@
     clean = git media clean %f
     smudge = git media smudge %f
 
-[credential]
-    helper = osxkeychain
-    helper = /usr/local/share/gcm-core/git-credential-manager
+[credential "https://github.com"]
+    helper =
+    helper = !gh auth git-credential
+
+[credential "https://gist.github.com"]
+    helper =
+    helper = !gh auth git-credential
 
 [help]
     autocorrect = 1

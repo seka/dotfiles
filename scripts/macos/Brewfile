@@ -140,7 +140,6 @@ cask "dbeaver-community"       # Universal database tool (sequel-pro successor)
 cask "ghostty"
 
 # git
-cask "git-credential-manager"
 cask "gitify"                  # GitHub notifications
 
 # Productivity tools
