@@ -20,6 +20,13 @@ setopt noautoremoveslash
 export INPUTRC="$ZDOTDIR/inputrc"
 
 # ----------------------------------------
+# setup homebrew
+# ----------------------------------------
+if (( $+commands[brew] )); then
+  eval "$(brew shellenv)"
+fi
+
+# ----------------------------------------
 # expansions
 # ----------------------------------------
 source $ZDOTDIR/functions
@@ -30,10 +37,6 @@ source $ZDOTDIR/keybinds
 # ----------------------------------------
 # development
 # ----------------------------------------
-if (( $+commands[brew] )); then
-  eval "$(brew shellenv)"
-fi
-
 # ユーザー単位で導入したコマンドを優先するため、brew初期化後に~/.local/binをPATHの先頭へ追加する。
 export PATH="$HOME/.local/bin:$PATH"
 
