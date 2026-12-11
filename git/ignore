@@ -173,3 +173,6 @@ CLAUDE.local.md
 
 # git-gtr worktrees under project root
 /.git_worktrees/
+
+# Claude Code sandbox write records
+**/.claude/.cc-writes/
