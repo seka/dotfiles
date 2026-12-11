@@ -33,14 +33,16 @@
   "sandbox": {
     "allowUnsandboxedCommands": false
   },
+  "feedbackDrafts": "off",
   "advisorModel": "sonnet",
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
+  "theme": "auto",
+  "autoContinueAtUsageLimit": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "feedbackSurveyState": {
     "lastShownTime": 1754015090951
-  },
-  "feedbackDrafts": "off"
+  }
 }
