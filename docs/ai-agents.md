@@ -20,7 +20,7 @@ Claude Code、Codex CLI、Antigravity CLIはwingetから導入します。Antigr
 
 | 項目 | 値 | 説明 |
 | --- | --- | --- |
-| `defaultMode` | `plan` | 実行前に計画を立てるモードをデフォルトに |
+| `defaultMode` | `auto` | 分類器が安全と判断した操作は確認なしで実行 |
 | `advisorModel` | `sonnet` | アドバイザーモデルに Sonnet を使用 |
 | `agentPushNotifEnabled` | `true` | エージェント完了時にプッシュ通知を送信 |
 
@@ -31,6 +31,19 @@ Claude Code、Codex CLI、Antigravity CLIはwingetから導入します。Antigr
 | 許可 | `agy -p` |
 | 拒否 | `curl`, `wget`, `sudo`, `rm`, `.env.*` の読み取り |
 | 確認 | `git reset`, `git clean` |
+
+**サンドボックス設定:**
+
+Bash を OS のサンドボックス内で実行し、書き込みを作業ディレクトリと一時ディレクトリに、通信を許可したドメインに制限します。
+
+| 項目 | 値 | 説明 |
+| --- | --- | --- |
+| `enabled` | `true` | Bash をサンドボックス内で実行 |
+| `autoAllowBashIfSandboxed` | `true` | サンドボックス内で動く Bash は確認なしで実行（拒否・確認のルールは引き続き適用） |
+| `network.allowedDomains` | GitHub のドメイン | 確認なしで通信できるドメイン。それ以外は通信時に確認 |
+| `excludedCommands` | `brew`, `docker`, `gh`, `agy` | サンドボックス内では動かないため外で実行するコマンド（`gh` は証明書の検証に失敗する）。パーミッションの確認は通常どおり |
+
+サンドボックス内で失敗したコマンドは、確認のうえサンドボックス外で再実行できます。
 
 共通エージェントガイドは `ai-agents/AGENTS.md` を参照。
 

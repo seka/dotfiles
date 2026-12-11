@@ -31,7 +31,21 @@
     }
   },
   "sandbox": {
-    "allowUnsandboxedCommands": false
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "*.githubusercontent.com"
+      ]
+    },
+    "excludedCommands": [
+      "brew *",
+      "docker *",
+      "gh *",
+      "agy *"
+    ]
   },
   "feedbackDrafts": "off",
   "advisorModel": "sonnet",
