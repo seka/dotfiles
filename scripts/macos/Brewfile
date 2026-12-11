@@ -147,6 +147,7 @@ cask "the-unarchiver"          # Archive utility
 
 # Communication and browsers
 cask "slack"
+cask "discord"
 
 # Cloud and storage
 cask "dropbox"
