@@ -141,6 +141,7 @@ Geminiアプリでは、書き出された各 `名前/SKILL.md` または各ス�
 | スキル | 説明 |
 | --- | --- |
 | `commit` | Conventional Commits 形式でコミット |
+| `decision-dialogue` | ユーザー判断をトピックごとに選択・深掘りしながら進める |
 | `explain` | コード・ファイル・関数を日本語で解説 |
 | `pr` | Pull Request の自動ドラフト作成 |
 | `review` | 構造化コードレビュー |
