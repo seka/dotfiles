@@ -96,6 +96,7 @@ eval "$brew_environment"
 export PATH="$HOME/.local/bin:$PATH"
 run_if_exists scripts/macos/setup-login-shell || incomplete=1
 run_if_exists scripts/macos/setup-python-tools || incomplete=1
+run_if_exists scripts/macos/setup-gh-extensions || incomplete=1
 run_if_exists scripts/macos/setup-shell-config || incomplete=1
 run_if_exists scripts/macos/setup-tmux || incomplete=1
 run_if_exists scripts/macos/setup-brew --casks-only || incomplete=1

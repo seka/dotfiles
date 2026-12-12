@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+set -o errexit -o nounset -o pipefail
+
+if ! command -v gh >/dev/null 2>&1; then
+  echo "gh is required. Run scripts/macos/setup-brew to install the Brewfile packages first." >&2
+  exit 1
+fi
+
+EXTENSIONS=(
+  "github/gh-stack"    # stacked PR の管理（pr スキルで使う）
+  "seachicken/gh-poi"  # マージ済みのローカルブランチと worktree の削除
+  "dlvhdr/gh-dash"     # PR・issue のターミナル UI
+)
+
+# gh extension install は導入済みだと失敗するため、未導入の拡張だけを導入する。
+installed="$(gh extension list)"
+for extension in "${EXTENSIONS[@]}"; do
+  if grep -F "$extension" <<<"$installed" >/dev/null; then
+    echo "$extension is already installed."
+  else
+    gh extension install "$extension"
+  fi
+done

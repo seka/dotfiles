@@ -16,6 +16,14 @@ macOSではHomebrew、Windowsではwingetを使い、可能な範囲で同じCLI
 
 パッケージ名や提供状況の違いにより、一部のツールは片方のOSだけに導入されます。
 
+GitHub CLI の拡張は `setup-gh-extensions`（Windows は `setup-gh-extensions.ps1`）で導入します。導入する拡張は次のとおりです。
+
+| 拡張 | 用途 |
+| --- | --- |
+| gh stack（`github/gh-stack`） | stacked PR の管理 |
+| gh poi（`seachicken/gh-poi`） | マージ済みのローカルブランチと worktree の削除 |
+| gh dash（`dlvhdr/gh-dash`） | PR・issue のターミナル UI |
+
 ## macOS
 
 パッケージ定義は`scripts/macos/Brewfile`にあります。

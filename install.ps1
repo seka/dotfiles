@@ -105,6 +105,9 @@ Write-Host "==> Setting up language runtimes"
 Write-Host "==> Setting up Python tools"
 & $PowerShellHost -NoProfile -ExecutionPolicy Bypass -File "$DotfilesRoot\scripts\windows\setup-python-tools.ps1"
 
+Write-Host "==> Setting up GitHub CLI extensions"
+& $PowerShellHost -NoProfile -ExecutionPolicy Bypass -File "$DotfilesRoot\scripts\windows\setup-gh-extensions.ps1"
+
 Write-Host "==> Setting up AI CLIs"
 & $PowerShellHost -NoProfile -ExecutionPolicy Bypass -File "$DotfilesRoot\scripts\windows\setup-ai-cli.ps1"
 
