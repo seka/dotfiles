@@ -12,6 +12,7 @@ argument-hint: [base-branch]
 - PR を作成する場合は、以下の作成手順と「PR 作成前の確認」に従う。
 - 既存 PR を更新する場合は、「既存 PR の更新」に従う。
 - 複数 PR への分割を計画する場合や、stacked PR の先行更新・マージを後続へ反映する場合は、[段階計画と依存管理](references/pr-staging.md) を読む。単独 PR の作成・通常修正では、この詳細手順は不要。
+- 依存する PR を積み重ねる場合は、GitHub 公式の `gh stack`（`github/gh-stack` 拡張）を積極的に使う。ブランチの積み上げ、連鎖 rebase、base の付け替えを手作業で行わない。手順は [段階計画と依存管理](references/pr-staging.md) の「gh stack による stacked PR の管理」に従う。
 
 ## PR の作成
 
@@ -44,6 +45,6 @@ argument-hint: [base-branch]
 
 ## 作成時のルール
 
-- 依存する PR は親 PR のブランチを base にし、その段の変更だけが差分に含まれることを確認する。本文には親 PR のリンク、依存関係、マージ順を記載する。独立してマージできる変更は共通の開始ブランチから作る。
+- 依存する PR は親 PR のブランチを base にし、その段の変更だけが差分に含まれることを確認する。本文には親 PR のリンク、依存関係、マージ順を記載する。独立してマージできる変更は共通の開始ブランチから作る。依存する PR を作るときは `gh stack` で管理し、作成後に `gh stack link` で GitHub 上の Stack にまとめる。
 - 本文を一時ファイルに保存し、`gh pr create --draft --base "[base]" --title "..." --body-file "[本文ファイル]"` を使用する。
 - ユーザーの依頼やリポジトリの規約で通常の PR を作成する指定がある場合は `--draft` を省く。
