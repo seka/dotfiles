@@ -41,6 +41,11 @@ incomplete=0
 echo "==> Installing Neovim plugins (dpp, timeout: 15 minutes)"
 if nvim --headless -i NONE --cmd 'let g:dotfiles_install_plugins = 1' \
   -c 'if !exists(":DppInstall") | echoerr "dpp configuration was not loaded" | cquit | endif' \
+  -c 'call denops#server#start()' \
+  -c 'call denops#server#wait({"timeout": 60000})' \
+  -c 'if denops#server#status() !=# "running" | echoerr "Denops server did not start" | cquit | endif' \
+  -c 'if denops#plugin#wait("dpp", {"timeout": 60000}) != 0 | echoerr "dpp Denops plugin did not load" | cquit | endif' \
+  -c 'DppInstall' \
   -c 'lua if not vim.wait(900000, function() return vim.g.dotfiles_plugin_install_done == 1 or vim.v.errmsg ~= "" end) then vim.api.nvim_err_writeln("Timed out waiting for dpp") end' \
   -c 'if exists("g:dotfiles_plugin_install_error") | echomsg g:dotfiles_plugin_install_error | endif' \
   -c 'if !get(g:, "dotfiles_plugin_install_done", 0) || exists("g:dotfiles_plugin_install_error") || !empty(v:errmsg) | cquit | endif' \
