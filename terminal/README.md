@@ -71,6 +71,23 @@ terminal/
 └── tigrc             # Tig設定
 ```
 
+### PC固有の設定
+
+PC固有の設定は、git 管理外の次のファイルに書きます。いずれも dotfiles の設定の後に読み込まれるため、同じ設定を書くと local ファイルの値が優先されます。ファイルがない場合は読み込みを省略します。
+
+| ファイル | 読み込み | 用途 |
+| --- | --- | --- |
+| `~/.config/zsh/.zshenv.local` | `terminal/zshenv` が最後に読み込む | PC 固有の環境変数（PATH を除く） |
+| `~/.config/zsh/.zshrc.local` | `terminal/zshrc` が各設定の後（未整理セクションの前）に読み込む | PC 固有の zsh 設定、PATH の変更 |
+| `~/.config/git/config.local` | `git/config` が末尾の `[include]` で読み込む | PC 固有の git 設定（例: `includeIf` で特定ディレクトリ配下のリポジトリだけ業務用のメールアドレスを使う） |
+
+PATH は `.zshenv.local` の後に、ログインシェルでは `/etc/zprofile` の `path_helper` が、`terminal/zshrc` では `brew shellenv` と `~/.local/bin` の追加が並べ替えます。そのため PATH の変更は `.zshrc.local` に書きます。
+
+ツールが設定ファイルへ追記した内容は、PC 固有のものであれば local ファイルへ移します。
+
+- `git config --global` の書き込み（`gh auth setup-git` など）は、`~/.gitconfig` がない場合は `~/.config/git/config`（dotfiles の `git/config`）に入るため、`git status` の差分で確認できます。`~/.gitconfig` がある場合はそちらに入ります。
+- `~/.zshrc` や `$ZDOTDIR/.zshenv`（`~/.config/zsh/.zshenv`）へ追記するツール（Ansible、`volta setup` など）を実行すると、dotfiles の管理外に通常のファイルが作られます。`~/.zshrc` は `ZDOTDIR` を設定しているため読まれず、`$ZDOTDIR/.zshenv` は `ZDOTDIR` を引き継いだシェル（tmux 内など）でしか読まれません。これらのファイルが作られていたら、中身を `.zshrc.local` や `.zshenv.local` へ移してから削除します。
+
 ## Zshプラグイン一覧（Zinit管理）
 
 ### 補完・入力支援

@@ -12,7 +12,12 @@
       "Bash(curl:*)",
       "Bash(wget:*)",
       "Bash(sudo:*)",
+      "Bash(rm:*)",
       "Read(.env.*)"
+    ],
+    "ask": [
+      "Bash(git reset:*)",
+      "Bash(git clean:*)"
     ],
     "defaultMode": "auto"
   },
@@ -29,16 +34,32 @@
     }
   },
   "sandbox": {
-    "allowUnsandboxedCommands": false
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "*.githubusercontent.com"
+      ]
+    },
+    "excludedCommands": [
+      "brew *",
+      "docker *",
+      "gh *",
+      "agy *"
+    ]
   },
+  "feedbackDrafts": "off",
   "advisorModel": "sonnet",
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
+  "theme": "auto",
+  "autoContinueAtUsageLimit": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "feedbackSurveyState": {
     "lastShownTime": 1754015090951
-  },
-  "feedbackDrafts": "off"
+  }
 }

@@ -66,3 +66,12 @@ export PATH="$PATH:$(aqua root-dir)/bin"
 # fzf configuration
 # ----------------------------------------
 export FZF_DEFAULT_OPTS="--reverse --height 40% --border"
+
+# ----------------------------------------
+# local
+# ----------------------------------------
+# PC 固有の環境変数は git 管理外の .zshenv.local に書く。dotfiles の設定より優先させるため、最後に読み込む。
+# PATH は後から /etc/zprofile の path_helper や zshrc の brew shellenv が並べ替えるため、PATH の変更は .zshrc.local に書く。
+if [[ -r "$ZDOTDIR/.zshenv.local" ]]; then
+  source "$ZDOTDIR/.zshenv.local"
+fi

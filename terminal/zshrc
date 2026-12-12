@@ -20,6 +20,13 @@ setopt noautoremoveslash
 export INPUTRC="$ZDOTDIR/inputrc"
 
 # ----------------------------------------
+# setup homebrew
+# ----------------------------------------
+if (( $+commands[brew] )); then
+  eval "$(brew shellenv)"
+fi
+
+# ----------------------------------------
 # expansions
 # ----------------------------------------
 source $ZDOTDIR/functions
@@ -30,18 +37,29 @@ source $ZDOTDIR/keybinds
 # ----------------------------------------
 # development
 # ----------------------------------------
-if (( $+commands[brew] )); then
-  eval "$(brew shellenv)"
-fi
-
 # ユーザー単位で導入したコマンドを優先するため、brew初期化後に~/.local/binをPATHの先頭へ追加する。
 export PATH="$HOME/.local/bin:$PATH"
 
 eval "$(starship init zsh)"
-eval "$(nodenv init - zsh)"
-eval "$(rbenv init -)"
+if (( $+commands[nodenv] )); then
+  eval "$(nodenv init - zsh)"
+fi
 
-eval "$(direnv hook zsh)"
+if (( $+commands[rbenv] )); then
+  eval "$(rbenv init -)"
+fi
+
+if (( $+commands[direnv] )); then
+  eval "$(direnv hook zsh)"
+fi
+
+# ----------------------------------------
+# local
+# ----------------------------------------
+# PC 固有の設定は git 管理外の .zshrc.local に書く。dotfiles の設定より優先させるため、各設定の後に読み込む。
+if [[ -r "$ZDOTDIR/.zshrc.local" ]]; then
+  source "$ZDOTDIR/.zshrc.local"
+fi
 
 # ----------------------------------------
 # 未整理

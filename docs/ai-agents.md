@@ -64,7 +64,21 @@ Windows では `-Agent` と `-Target` に配列を渡せます。`-DryRun` は�
 | 種別 | 対象 |
 | --- | --- |
 | 許可 | `agy -p`、`gh pr view`、`gh pr diff`、`gh pr checks` |
-| 拒否 | `curl`, `wget`, `sudo`, `.env.*` の読み取り |
+| 拒否 | `curl`, `wget`, `sudo`, `rm`, `.env.*` の読み取り |
+| 確認 | `git reset`, `git clean` |
+
+**サンドボックス設定:**
+
+Bash を OS のサンドボックス内で実行し、書き込みを作業ディレクトリと一時ディレクトリに、通信を許可したドメインに制限します。
+
+| 項目 | 値 | 説明 |
+| --- | --- | --- |
+| `enabled` | `true` | Bash をサンドボックス内で実行 |
+| `autoAllowBashIfSandboxed` | `true` | サンドボックス内で動く Bash は確認なしで実行（拒否・確認のルールは引き続き適用） |
+| `network.allowedDomains` | GitHub のドメイン | 確認なしで通信できるドメイン。それ以外は通信時に確認 |
+| `excludedCommands` | `brew`, `docker`, `gh`, `agy` | サンドボックス内では動かないため外で実行するコマンド（`gh` は証明書の検証に失敗する）。パーミッションの確認は通常どおり |
+
+サンドボックス内で失敗したコマンドは、確認のうえサンドボックス外で再実行できます。
 
 共通エージェントガイドは `ai-agents/AGENTS.md` を参照。
 
@@ -128,7 +142,6 @@ Geminiアプリでは、書き出された各 `名前/SKILL.md` または各ス�
 | --- | --- |
 | `commit` | Conventional Commits 形式でコミット |
 | `explain` | コード・ファイル・関数を日本語で解説 |
-| `local-browser-test` | agent-browser で指定のローカルブラウザテストを実行 |
 | `pr` | Pull Request の自動ドラフト作成 |
 | `review` | 構造化コードレビュー |
 | `security` | OWASP Top 10 観点のセキュリティ監査 |
@@ -147,9 +160,9 @@ npx skills add vercel-labs/agent-browser --skill agent-browser --global --agent 
 bash scripts/macos/distribute-skills --source ~/.agents/skills --skill agent-browser --target antigravity
 ```
 
-ローカルサービスのブラウザテストには、dotfiles の [`local-browser-test` スキル](../ai-agents/skills/local-browser-test/SKILL.md)を使います。CLI のバージョンに合った公式の操作ガイドを読み込み、ブラウザの操作範囲と認証情報の扱いを定めています。
+公式スキルは`agent-browser skills get core`でCLIのバージョンに対応した操作ガイドを読み込みます。探索的QAには`agent-browser skills get dogfood`で専用の手順を参照できます。ブラウザ操作の範囲と認証情報の扱いは、利用する agent-browser スキルの指示に従います。
 
-利用例は「`local-browser-test` スキルで、http://localhost:3000 のフォームの必須入力と送信後の画面遷移を確認して」です。
+利用例: 「agent-browserスキルで、http://localhost:3000 のフォームの必須入力と送信後の画面遷移を確認して」。通常のUI変更だけでは実行を必須にしません。
 
 #### ブラウザの導入
 
@@ -255,10 +268,6 @@ Claude Codeでは `/anatomy` を使います。`interactive` を付けると操�
 | `sandbox_mode` | `workspace-write` | ワークスペース内の書き込みのみ許可 |
 | `personality` | `pragmatic` | 実用的なスタイル |
 | `multi_agent` | `true` | マルチエージェント有効 |
-
-Codex のカスタムエージェント定義は共通原本 `ai-agents/agents/` から配布されます。カスタムエージェントの利用には新しいセッションが必要な場合があります。
-
-セットアップで `~/.codex/rules/dotfiles-github-read.rules` を配置します。`gh pr view`、`gh pr diff`、`gh pr checks` をサンドボックス外で承認なしに実行できるようにします。個別の承認ルールは `~/.codex/rules/default.rules` に保存されます。
 
 ---
 

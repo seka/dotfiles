@@ -109,9 +109,6 @@ brew "mcp-toolbox"
 brew "aqua"                 # CLI Version Manager
 brew "crit"                 # ブラウザベースのコードレビューツール (AI エージェント向け)
 
-# Docker
-brew "docker"
-
 # AWS
 brew "awscli"
 
@@ -140,7 +137,6 @@ cask "dbeaver-community"       # Universal database tool (sequel-pro successor)
 cask "ghostty"
 
 # git
-cask "git-credential-manager"
 cask "gitify"                  # GitHub notifications
 
 # Productivity tools
@@ -151,6 +147,7 @@ cask "the-unarchiver"          # Archive utility
 
 # Communication and browsers
 cask "slack"
+cask "discord"
 
 # Cloud and storage
 cask "dropbox"

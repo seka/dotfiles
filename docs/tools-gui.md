@@ -19,7 +19,8 @@
 | --- | --- |
 | ターミナル | Ghostty |
 | AI | ChatGPT、Claude、Codex App、ChatGPT Atlas |
-| Git | Git Credential Manager、Gitify |
+| Git | Gitify |
+| コミュニケーション | Discord |
 | 生産性 | Dash、Maccy、Rectangle |
 | システム | AppCleaner、The Unarchiver、Backdrop |
 | フォント | Source Han Code JP |
