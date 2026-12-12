@@ -39,13 +39,11 @@ alias gitb="git branch"
 alias gitbm="git branch -M"
 alias gitzip="git archive HEAD -o "
 
-# Worktree (gtr)
-alias gtrl="git gtr list"
-alias gtrn="git gtr new"
-alias gtrr="git gtr rm"
-alias gtrc="git gtr clean"
-alias gtrcm="git gtr clean --merged"
-alias gtrg="git-gtr-cd"
+# Worktree (git-wt)
+alias gwtl="git wt"
+alias gwtn="git wt"
+alias gwtr="git wt -d"
+alias gwtg="git-worktree-cd"
 
 # ------------------------------
 # tmux

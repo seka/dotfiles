@@ -115,39 +115,41 @@ fzf-git-branches() {
     zle clear-screen
 }
 
-git-gtr-pick-branch() {
-    local prompt="${1:-GTR WORKTREE > }"
+# worktree を「ブランチ名<TAB>パス」の形で列挙する。
+# git-wt などのツールに依存させないため、git 本体の porcelain 出力を使う。
+# detached HEAD の worktree はブランチ名の代わりに "(detached)" を出す。
+git-worktree-list() {
+    git worktree list --porcelain 2>/dev/null | awk '
+        /^worktree / { path = substr($0, 10); branch = "(detached)" }
+        /^branch /   { branch = substr($0, 8); sub(/^refs\/heads\//, "", branch) }
+        /^$/         { if (path != "") print branch "\t" path; path = "" }
+        END          { if (path != "") print branch "\t" path }
+    '
+}
+
+# fzf で worktree を選び、そのパスを出力する。選択しなかった場合は 1 を返す。
+git-worktree-pick() {
+    local prompt="${1:-WORKTREE > }"
     local selected
     selected="$(
-        git gtr list 2>/dev/null | awk '
-            NF == 0 { next }
-            toupper($1) == "BRANCH" { next }
-            { print }
-        ' | fzf --prompt "${prompt}" --query "$LBUFFER"
+        git-worktree-list | fzf --prompt "${prompt}" --query "$LBUFFER" \
+            --delimiter '\t' --with-nth 1
     )"
     if [[ -z "$selected" ]]; then
         return 1
     fi
-    printf '%s\n' "$selected" | awk '{print $1}'
+    printf '%s\n' "${selected#*$'\t'}"
 }
 
-git-gtr-cd() {
+git-worktree-cd() {
     local branch="$1"
     local target_path
 
-    if ! git gtr version >/dev/null 2>&1; then
-        echo "git gtr is not installed (https://github.com/coderabbitai/git-worktree-runner)"
-        return 1
-    fi
-
     if [[ -z "$branch" ]]; then
-        branch="$(git-gtr-pick-branch "GTR WORKTREE > ")" || return 1
+        target_path="$(git-worktree-pick)" || return 1
+    else
+        target_path="$(git-worktree-list | awk -F '\t' -v b="$branch" '$1 == b { print $2; exit }')"
     fi
-
-    target_path="$(git gtr go "$branch" 2>/dev/null)" || {
-        echo "failed to resolve worktree for branch: $branch"
-        return 1
-    }
 
     if [[ -z "$target_path" ]]; then
         echo "failed to resolve worktree for branch: $branch"
@@ -158,23 +160,11 @@ git-gtr-cd() {
 }
 
 fzf-git-worktrees() {
-    local branch target_path
+    local target_path
 
-    if ! git gtr version >/dev/null 2>&1; then
-        zle -M "git gtr is not installed (see github.com/coderabbitai/git-worktree-runner)"
-        zle clear-screen
-        return 1
-    fi
-
-    branch="$(git-gtr-pick-branch "GTR WORKTREE > ")" || {
+    target_path="$(git-worktree-pick)" || {
         zle clear-screen
         return 0
-    }
-
-    target_path="$(git gtr go "$branch" 2>/dev/null)" || {
-        zle -M "failed to resolve worktree for branch: $branch"
-        zle clear-screen
-        return 1
     }
 
     if [[ -n "$target_path" ]]; then

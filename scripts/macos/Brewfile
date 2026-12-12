@@ -2,7 +2,7 @@
 # taps
 # ------------------------------
 tap "mongodb/brew"
-tap "coderabbitai/tap"
+tap "k1LoW/tap"
 
 # ------------------------------
 # programming languages
@@ -81,7 +81,7 @@ brew "gnu-sed"
 # git tools
 # ------------------------------
 brew "git"
-brew "coderabbitai/tap/git-gtr", link: false # git-worktree-runner (conflicts with coreutils gtr)
+brew "k1LoW/tap/git-wt"     # git worktree helper (git wt)
 brew "git-extras"
 brew "git-lfs"
 brew "gh"                   # GitHub CLI

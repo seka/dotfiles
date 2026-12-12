@@ -161,7 +161,7 @@ PATH は `.zshenv.local` の後に、ログインシェルでは `/etc/zprofile`
 
 | 関数 | 引数 | 説明 |
 |------|------|------|
-| `git-gtr-cd` | ブランチ名（省略可） | worktree に移動。省略時は fzf で選択 |
+| `git-worktree-cd` | ブランチ名（省略可） | worktree に移動。省略時は fzf で選択 |
 | `git-remove-orig-files` | なし | カレントディレクトリ以下の `*.orig` ファイルを一括削除 |
 
 ### 1Password統合
