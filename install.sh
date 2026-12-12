@@ -86,7 +86,7 @@ if ! run_if_exists scripts/macos/setup-brew --formulae-only; then
   print_setup_summary
   exit 1
 fi
-if ! brew_environment="$(brew shellenv)"; then
+if ! brew_environment="$(brew shellenv bash)"; then
   record_failed_step "brew shellenv"
   print_setup_summary
   exit 1

@@ -13,7 +13,7 @@ ms-azuretools.vscode-containers
 ms-vscode-remote.remote-containers
 ms-vscode.makefile-tools
 bradlc.vscode-tailwindcss
-github.copilot
+# VS Code bundles GitHub Copilot; the legacy github.copilot ID resolves to an older chat extension.
 Anthropic.claude-code
 pkief.material-icon-theme
 redhat.vscode-yaml

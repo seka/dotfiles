@@ -158,7 +158,7 @@ cask "figma"
 # System utilities
 # cask "google-japanese-ime" # only Rosetta
 cask "docker-desktop"
-cask "thaw"                     # Menu bar manager (macOS Tahoe)
+cask "thaw" if MacOS.version >= :golden_gate # Requires macOS Golden Gate (27+)
 
 # Fonts
 cask "font-source-han-code-jp"
