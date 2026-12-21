@@ -65,9 +65,9 @@
 
 [wt]
     basedir = .git_worktrees
-    copy = .env
-    copy = .claude/
-    copy = .codex/
+    copy = /.env
+    copy = /.claude/
+    copy = /.codex/
 
 # PC 固有の設定は git 管理外の config.local に書く。
 # 後から読み込んだ値を優先する。
